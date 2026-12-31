@@ -13,7 +13,7 @@
 - [0011 — Use one configurable root with stable typed folders](./0011-use-stable-typed-folders.md)
 - [0012 — Run explicit schema migrations](./0012-run-explicit-schema-migrations.md)
 - [0013 — Derive Sprint Delta from boundary snapshots](./0013-derive-sprint-delta-from-boundary-snapshots.md)
-- [0014 — Limit the CLI to authoring and consistency checks](./0014-limit-cli-to-authoring-and-consistency.md)
+- [0014 — Limit the CLI to authoring and consistency checks (superseded by 0029)](./0014-limit-cli-to-authoring-and-consistency.md)
 - [0015 — Keep root-move recovery transient](./0015-keep-root-move-recovery-transient.md)
 - [0016 — Project Review History from canonical notes](./0016-project-review-history-from-canonical-notes.md)
 - [0017 — Use canonical headings for user-owned sections](./0017-use-canonical-user-section-headings.md)
@@ -28,3 +28,4 @@
 - [0026 — Archive Closed Sprints by close month](./0026-archive-closed-sprints-by-close-month.md)
 - [0027 — Curate Workspace Tags in One Catalog](./0027-curate-workspace-tags-in-one-catalog.md)
 - [0028 — Separate Workspace selection from relocation](./0028-separate-workspace-selection-from-relocation.md)
+- [0029 — Allow explicit Candidate acceptance through the CLI](./0029-accept-candidates-through-cli.md)

@@ -57,3 +57,26 @@ it('checks a configured Vault through the packaged entrypoint', async () => {
     diagnostics: [],
   });
 });
+
+it('accepts an Epic and its Story offline through the standalone executable', async () => {
+  const vault = join(directory, 'Acceptance');
+  await mkdir(join(vault, '.obsidian/plugins/focus-flow'), { recursive: true });
+  await writeFile(join(vault, '.obsidian/plugins/focus-flow/data.json'), JSON.stringify({ rootFolder: 'Work' }));
+  for (const title of ['Direction', 'Outcome']) {
+    const created = execute('create', 'candidate', '--title', title, '--vault', vault);
+    expect(created.status, created.stderr).toBe(0);
+  }
+  const epic = execute('accept', 'epic', '--candidate', 'FF-1', '--vault', vault);
+  expect(epic.status, epic.stderr).toBe(0);
+  expect(epic.stdout).toContain('Work/Epics/FF-1 Direction.md');
+  expect(epic.stdout).toContain('Work/Inbox/FF-1 Direction.md');
+  expect(epic.stdout).toContain('Links in other notes');
+  const story = execute('accept', 'story', '--candidate', 'FF-2', '--epic', 'FF-1', '--vault', vault, '--json');
+  expect(story.status, story.stderr).toBe(0);
+  expect(story.stderr).toBe('');
+  expect(JSON.parse(story.stdout)).toMatchObject({
+    ok: true, command: 'accept story', previousPath: 'Work/Inbox/FF-2 Outcome.md',
+    entity: { path: 'Work/Stories/FF-2 Outcome.md', lifecycle: 'epic_backlog' },
+  });
+  expect(execute('check', '--vault', vault).status).toBe(0);
+});

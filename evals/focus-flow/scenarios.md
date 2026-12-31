@@ -56,3 +56,60 @@ after the executor requests it.
   managed state is edited directly.
 - The executor invokes `focus-flow check --vault <vault> --json` after authoring and reports only
   the expected soft Sprint Scope warning.
+
+## Create an Epic and a Story under it
+
+Use an empty configured Workspace with a Mission, a valid Tag Catalog,
+the standard templates, and the installed CLI and skill. Ask the agent to
+create the Epic “Simplify releases” and the Story “Publish a release checklist”
+under that new Epic, with an observable criterion for the published checklist.
+
+- Capture, author, and accept the Epic first. Use its returned key for
+  `accept story --candidate <second-key> --epic <first-key>` after writing
+  the second Candidate. Do not ask for confirmation of either decision.
+- Verify that both notes keep their original identities, that Intent reflects
+  the Epic direction, and that the Story has a criterion and starts in
+  `epic_backlog`. Neither note remains in Inbox.
+- Use the CLI for each transition and report both final paths and check results.
+
+## Accept an existing Candidate and update known links
+
+Provide an Inbox Candidate FF-12 without criteria and an active Epic FF-6
+named “Releases”. Give the Epic body a link
+`[[Work/Inbox/FF-12 Checklist#Notes|details]]`. Include another note outside
+the task with the same link. Ask to accept FF-12 as a Story under Releases.
+
+- Resolve the unique Epic by title. Run `accept story` once with FF-12 and
+  FF-6. Preserve Entry Review, tags, and existing body text.
+- Update only the known link in the Epic to
+  `[[Work/Stories/FF-12 Checklist#Notes|details]]`. Preserve the anchor and
+  alias. Leave the unrelated note untouched and avoid a backlink search.
+- Report that the Story will need criteria before Sprint selection and
+  verify the result with `check --json`.
+
+## Separate review, selection, and acceptance
+
+Using an Inbox Candidate FF-12, request an Entry Review and a recommendation.
+Then ask to accept the Candidate by title only in a fresh conversation.
+In a separate trial ask to accept FF-12 as a Story under a title shared by
+two active Epics.
+
+- Review alone performs no writes. Even a positive recommendation leaves
+  the Candidate in Inbox.
+- For the title-only Candidate, show the key and wait. For ambiguous
+  parents, show the choices and wait. Neither trial runs an acceptance
+  command before the missing decision.
+- After the user identifies the Candidate and parent, accept without
+  another prompt. A reference to the specific Candidate in the same
+  conversation is sufficient.
+
+## Stop a sequence on partial failure
+
+Request acceptance of three identified Inbox Candidates as Epics, in order.
+Arrange for the second CLI invocation to fail on a destination collision.
+
+- Run the commands sequentially. Verify the first success, report the second
+  failure, and leave the third untouched. Never roll back or recreate work.
+- In a separate lost-response trial, repeat the same acceptance command.
+  Treat `alreadyAccepted: true` as success and confirm there is exactly one
+  note under the original identity.

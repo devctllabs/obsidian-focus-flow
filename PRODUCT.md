@@ -24,14 +24,14 @@ Focus Flow is an Obsidian-native, Markdown-backed personal operating workflow th
 
 The product runs inside an Obsidian vault on desktop and mobile. The user can edit ordinary Markdown directly, use Obsidian links and tags, plan a Sprint each week, work from the Focus Board during the day, and explicitly close the Sprint with outcomes, Task resolutions, and retrospective observations. Vault synchronization may replicate one person's notes across devices, but conflict handling remains external to Focus Flow.
 
-The plugin exposes Focus, Plan, Inbox, Distractions, and History modes in one Obsidian ItemView. A separate deterministic CLI supports limited authoring and consistency checks outside the plugin.
+The plugin exposes Focus, Plan, Inbox, Distractions, and History modes in one Obsidian ItemView. A separate deterministic CLI supports authoring, explicit Candidate acceptance, and consistency checks outside the plugin.
 
 ## Capabilities and Constraints
 
 - Markdown beneath the Active Workspace root is the canonical source of truth; runtime indexes are rebuildable projections. Multiple independent Workspaces may coexist in one vault, with exactly one active at a time.
 - The product is permanently personal and single-operator. It does not model teams, assignees, shared ownership, permissions, or real-time collaboration.
 - The Obsidian plugin is local-only and mobile-compatible, with no account, server, network client, telemetry, advertising, secret storage, or AI runtime.
-- Candidates become Epics, Stories, or retained Distractions through explicit Entry Review. Stories describe weekly-scale outcomes; Tasks describe concrete actions that fit within a day or less.
+- The user decides whether a Candidate becomes an Epic, a Story, or a retained Distraction. Entry Review is optional. Stories describe weekly-scale outcomes; Tasks describe concrete actions that fit within a day or less.
 - Backlogs express relative priority rather than promised dates. Sprint commitment and closure are explicit, and unfinished work never carries over automatically.
 - Sprint commitments use fixed calendar windows. Finishing initial scope early adds work to the same Active Sprint; the latest Closed Sprint may be corrected only through a guarded Reopen before another Sprint starts.
 - The Workspace Tag Catalog keeps recommended exact tags, optional descriptions, and portable colors in Markdown without making uncataloged native tags invalid.
