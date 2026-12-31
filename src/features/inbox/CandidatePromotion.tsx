@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import type { ProjectedManagedEntity } from '../../application/indexing/work-index';
 import type { CandidateAcceptanceFields } from '../../application/work/triage-candidate';
+import { promotionBodyFields } from '../../application/work/work-body-fields';
 import { DialogSurface } from '../ui/DialogSurface';
 import { TagInput } from '../ui/TagInput';
 import { BodyFieldsEditor } from '../work/BodyFieldsEditor';
@@ -18,7 +19,7 @@ export function CandidatePromotion({ candidate, target, epics, suggestions, onAc
   const titleRef = useRef<HTMLInputElement>(null);
   const [title, setTitle] = useState(candidate.title);
   const [tags, setTags] = useState([...candidate.tags]);
-  const [bodyFields, setBodyFields] = useState(() => promotionBodyFields(candidate, target));
+  const [bodyFields, setBodyFields] = useState(() => promotionBodyFields(candidate.bodyFields, target));
   const [epicId, setEpicId] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,13 +46,7 @@ export function CandidatePromotion({ candidate, target, epics, suggestions, onAc
 }
 
 type PromotionTarget = 'story' | 'epic';
-type Candidate = Extract<ProjectedManagedEntity, { type: 'candidate' }>;
 type Epic = Extract<ProjectedManagedEntity, { type: 'epic' }>;
-
-function promotionBodyFields(candidate: Candidate, target: PromotionTarget) {
-  if (target !== 'epic') return { ...candidate.bodyFields };
-  return { ...candidate.bodyFields, Intent: candidate.bodyFields?.Intent || candidate.bodyFields?.Description || '' };
-}
 
 function promotionName(target: PromotionTarget): 'Epic' | 'Story' { return target === 'epic' ? 'Epic' : 'Story'; }
 function promotionHeading(target: PromotionTarget): 'Intent' | 'Description' { return target === 'epic' ? 'Intent' : 'Description'; }

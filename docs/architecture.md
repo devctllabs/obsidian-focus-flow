@@ -77,7 +77,7 @@ Dependency direction is strict:
 - `main.ts` loads settings and composes/registers concrete owners.
 
 The Node CLI reuses these domain and application owners for Candidate/Task
-creation and consistency checks without importing Obsidian runtime modules or
+creation, Candidate acceptance, and consistency checks without importing Obsidian runtime modules or
 extracting a premature package.
 
 ## Application ports
@@ -277,10 +277,10 @@ owners:
   planning, requires one backlog, Draft Sprint, or Active Sprint Story for a Task, applies Sprint Scope WIP policy for the Active case, renders the
   configured body template, and refreshes only after the Vault create succeeds.
 - `CandidateTriageService` requires one Inbox Candidate and, for Story
-  acceptance, one active backlog Epic. Its adapter changes only managed
-  frontmatter through `processFrontMatter`, then moves the same `TFile` through
-  `renameFile`; UUID, key, native tags, extension fields, and body remain on the
-  durable note. A retry accepts an already-applied destination state.
+  acceptance, one active backlog Epic. Both adapters share the managed
+  transition and Epic Intent default. The Obsidian adapter applies reviewed
+  fields with `Vault.process` or updates properties with `processFrontMatter`,
+  then moves the same `TFile` through `renameFile`.
 - `PlanningReorderService` derives the owning Epic Backlog, Month Backlog, or
   Draft/Active Sprint Story, or per-Story Task collection from the indexed
   entity. It generates one rank between the target neighbors and delegates the
@@ -433,16 +433,21 @@ Required checks are lint, typecheck, unit/component tests, Storybook tests/build
 
 ## Skill and CLI boundary
 
-The Node 22 CLI is an authoring adapter with exactly three commands: `create
-candidate`, `create task`, and read-only `check`. It uses an explicit vault
-path, reads plugin settings, and reuses indexing, schemas, templates, key
-allocation, serialization, parent validation, and Sprint Scope WIP policy. It
-does not expose lifecycle, status, ordering, Sprint, evaluation, or repair
-mutations.
+The Node 22 CLI supports `create candidate`, `create task`, `accept epic`,
+`accept story`, and read-only `check`. It uses an explicit vault path and
+the configured Active Workspace. Creation reuses the application templates,
+key allocation, serialization, parent validation, and Sprint Scope WIP policy.
+Consistency checks include Tag Catalog and uncataloged-current-tag warnings.
 
-The repository-owned `$focus-flow` skill calls the two creation commands and
-edits only user-owned Markdown body content and native tags. It may record
-Mission-aware WANT/SHOULD reflection during an Entry Review, but Candidate
-triage and every workflow transition remain explicit plugin actions. The CLI
-`check` also projects Tag Catalog and uncataloged-current-tag diagnostics as
-warnings. The plugin itself gains no network or AI integration.
+Acceptance resolves unique FF keys to UUIDs and calls `CandidateTriageService`.
+The filesystem adapter validates the destination and source content, stages
+the updated note beside the original, and replaces the Inbox file before
+moving it. A hard link followed by removal of the Inbox name prevents
+overwriting a destination created after preflight. The CLI returns both paths
+and leaves external links untouched. See [ADR-0029](adr/0029-accept-candidates-through-cli.md)
+for retry behavior and limits.
+
+The `$focus-flow` skill requires explicit user direction for acceptance.
+It may edit user-owned Markdown, native tags, and known body links under
+the skill's authoring rules. All other workflow transitions and repairs
+remain plugin operations. Entry Review stays advisory.

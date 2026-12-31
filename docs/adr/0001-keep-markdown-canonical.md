@@ -7,6 +7,8 @@ date: 2026-08-30
 
 Focus Flow stores entities, ordering, relationships, Sprint journals, and historical snapshots in ordinary Markdown notes beneath a configured vault root. Runtime indexes are fully rebuildable and plugin settings contain configuration only. This preserves native editing, links, backups, and vault sync while avoiding a second source of truth.
 
+[ADR-0029](0029-accept-candidates-through-cli.md) permits an offline filesystem move for CLI Candidate acceptance.
+
 ## Considered options
 
 - **SQLite as canonical storage** would make event queries convenient but split work content from history, introduce binary-sync reconciliation, and make the plugin necessary to understand the system.

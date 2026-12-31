@@ -15,7 +15,7 @@ Write criteria as Markdown task-list items. Preserve the order and checked state
 
 Challenge a requested level when its wording conflicts with the model. A result such as “publish a usable summary” is a Story; activities such as “read the chapter” and “edit the summary” are Tasks. An ongoing direction such as “build practical expertise” is an Epic.
 
-When preparing a Candidate for later Epic acceptance, write its proposed intent in `Description`; the plugin offers that text as `Intent` during acceptance. When preparing one for Story acceptance, shape `Description` and Acceptance Criteria for the target weekly outcome. Preserve `Entry Review` through either transition.
+When preparing a Candidate for later Epic acceptance, write its proposed intent in `Description`; the plugin and CLI use that text when `Intent` is empty. When preparing one for Story acceptance, shape `Description` and Acceptance Criteria for the target weekly outcome. Preserve `Entry Review` through either transition.
 
 ## Entry Review
 
@@ -33,7 +33,7 @@ Use concise structured bullets:
 - **Recommendation:** Accept as Epic, accept as Story under a named Epic, keep as Candidate, or reject as Distraction — with a brief reason.
 ```
 
-Ask proportional follow-up questions when the evidence cannot support those bullets. Record uncertainty rather than manufacturing alignment. The user performs acceptance or rejection in the plugin.
+Ask proportional follow-up questions when the evidence cannot support those bullets. Record uncertainty rather than manufacturing alignment. A recommendation alone leaves the Candidate in Inbox. The user may explicitly request CLI acceptance or use the plugin. Rejection stays in the plugin.
 
 ## Cataloged Tags
 

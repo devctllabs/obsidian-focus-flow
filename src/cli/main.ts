@@ -12,6 +12,7 @@ import { uncatalogedTagDiagnostics } from '../application/tags/catalog-diagnosti
 import { WorkCreationService } from '../application/work/create-work';
 import { parseTagCatalog } from '../domain/tag-catalog';
 import { normalizeSettings } from '../settings';
+import { acceptCandidate, type AcceptanceRequest } from './accept-candidate';
 import {
   FilesystemTemplateRenderer,
   FilesystemWorkCreator,
@@ -50,10 +51,22 @@ async function runVaultCommand(
   io: CliIo,
 ): Promise<number> {
   let json = argv.includes('--json');
+  let operation = 'error';
   try {
     const command = parseCommand(argv);
     json = command.json;
+    if (command.kind === 'accept') operation = `accept ${command.target}`;
     const context = await createContext(command.vault, io);
+    if (command.kind === 'accept') {
+      const result = await acceptCandidate(context, command);
+      const { entity, previousPath, alreadyAccepted } = result;
+      const warning = 'Links in other notes were not updated.';
+      const action = alreadyAccepted ? 'Already accepted' : 'Accepted';
+      io.stdout(json
+        ? `${JSON.stringify({ ok: true, command: operation, ...result, warning })}\n`
+        : `${action} ${entity.key} as ${entity.type} at ${entity.path}. Previous path: ${previousPath}. ${warning}\n`);
+      return 0;
+    }
     if (command.kind === 'check') {
       return runCheck(context.index, context.repository, command.json, io);
     }
@@ -67,44 +80,53 @@ async function runVaultCommand(
       return 0;
     }
 
-    await context.index.refresh();
-    const stories = context.index.getSnapshot().entities.filter(
-      (entity) => entity.type === 'story' && entity.key === command.story,
-    );
-    if (stories.length !== 1) {
-      throw new Error(
-        stories.length === 0
-          ? `Story ${command.story} was not found.`
-          : `Story key ${command.story} is not unique.`,
-      );
-    }
-    const result = await context.creation.createTask(
-      stories[0]!.id,
-      command.title,
-      command.confirmWipExcess,
-    );
-    if (result.kind !== 'created') {
-      writeFailure(command.json, 'create task', result.message, io);
-      return 1;
-    }
-    await context.index.refresh();
-    const entity = context.index.getSnapshot().entities.find(
-      (candidate) => candidate.path === result.path,
-    );
-    writeSuccess({ json: command.json, command: 'create task', entity, message: `Created Task ${entityKey(entity)} at ${result.path}.`, io });
-    return 0;
+    return await runCreateTask(context, command, io);
   } catch (error) {
     if (error instanceof UsageError) {
       writeUsage(json, error.message, io);
       return 2;
     }
     const message = error instanceof Error ? error.message : 'Unknown error.';
-    writeFailure(json, 'error', message, io);
+    writeFailure(json, operation, message, io);
     return 1;
   }
 }
 
+async function runCreateTask(
+  context: Awaited<ReturnType<typeof createContext>>,
+  command: Extract<ParsedCommand, { kind: 'create-task' }>,
+  io: CliIo,
+): Promise<number> {
+  await context.index.refresh();
+  const stories = context.index.getSnapshot().entities.filter(
+    (entity) => entity.type === 'story' && entity.key === command.story,
+  );
+  if (stories.length !== 1) {
+    throw new Error(
+      stories.length === 0
+        ? `Story ${command.story} was not found.`
+        : `Story key ${command.story} is not unique.`,
+    );
+  }
+  const result = await context.creation.createTask(
+    stories[0]!.id,
+    command.title,
+    command.confirmWipExcess,
+  );
+  if (result.kind !== 'created') {
+    writeFailure(command.json, 'create task', result.message, io);
+    return 1;
+  }
+  await context.index.refresh();
+  const entity = context.index.getSnapshot().entities.find(
+    (candidate) => candidate.path === result.path,
+  );
+  writeSuccess({ json: command.json, command: 'create task', entity, message: `Created Task ${entityKey(entity)} at ${result.path}.`, io });
+  return 0;
+}
+
 type ParsedCommand =
+  | ({ kind: 'accept'; vault: string; json: boolean } & AcceptanceRequest)
   | { kind: 'check'; vault: string; json: boolean }
   | {
       kind: 'create-candidate';
@@ -121,17 +143,19 @@ type ParsedCommand =
       json: boolean;
     };
 
-function parseCommand(argv: readonly string[]): ParsedCommand {
-  let parsed;
+function parseOptions(argv: readonly string[]) {
   try {
-    parsed = parseArgs({
+    return parseArgs({
       args: [...argv],
       allowPositionals: true,
       strict: true,
+      tokens: true,
       options: {
         vault: { type: 'string' },
         title: { type: 'string' },
         story: { type: 'string' },
+        candidate: { type: 'string' },
+        epic: { type: 'string' },
         json: { type: 'boolean', default: false },
         'confirm-wip-excess': { type: 'boolean', default: false },
       },
@@ -139,9 +163,16 @@ function parseCommand(argv: readonly string[]): ParsedCommand {
   } catch (error) {
     throw new UsageError(error instanceof Error ? error.message : 'Invalid arguments.');
   }
+}
+
+function parseCommand(argv: readonly string[]): ParsedCommand {
+  const parsed = parseOptions(argv);
   const vault = required(parsed.values.vault, '--vault');
   const [first, second, ...extra] = parsed.positionals;
   if (extra.length > 0) throw new UsageError('Too many command arguments.');
+  if (first === 'accept') {
+    return parseAcceptance(parsed, vault, second);
+  }
   if (first === 'check' && second === undefined) {
     rejectOptions(parsed.values, ['vault', 'json']);
     return { kind: 'check', vault, json: parsed.values.json };
@@ -173,6 +204,24 @@ function parseCommand(argv: readonly string[]): ParsedCommand {
     };
   }
   throw new UsageError('Unknown command.');
+}
+
+function parseAcceptance(
+  parsed: ReturnType<typeof parseOptions>,
+  vault: string,
+  target: string | undefined,
+): ParsedCommand {
+  if (target !== 'epic' && target !== 'story') throw new UsageError('Expected accept epic or accept story.');
+  const names = parsed.tokens.filter((token) => token.kind === 'option').map((token) => token.name);
+  if (new Set(names).size !== names.length) throw new UsageError('Provide each option only once.');
+  const allowed = ['vault', 'json', 'candidate'];
+  if (target === 'story') allowed.push('epic');
+  rejectOptions(parsed.values, allowed);
+  const candidate = requiredKey(parsed.values.candidate, '--candidate');
+  const base = { kind: 'accept' as const, vault, candidate, json: parsed.values.json };
+  return target === 'story'
+    ? { ...base, target, epic: requiredKey(parsed.values.epic, '--epic') }
+    : { ...base, target };
 }
 
 async function createContext(vaultInput: string, io: CliIo) {
@@ -212,7 +261,7 @@ async function createContext(vaultInput: string, io: CliIo) {
     getScopePolicy: () => settings.wip.sprintScope,
     getLocalDate: io.today,
   });
-  return { index, creation, repository };
+  return { index, creation, repository, vault, rootFolder: settings.rootFolder, storedSettings };
 }
 
 function localDate(date: Date): string {
@@ -310,7 +359,8 @@ function writeFailure(
 
 function writeUsage(json: boolean, message: string, io: CliIo): void {
   const usage =
-    'Usage: focus-flow <create candidate|create task|check> --vault <path> [options]';
+    'Usage: focus-flow <create candidate|create task|accept epic|accept story|check> --vault <path> [options]\n' +
+    '  accept epic --candidate FF-n\n  accept story --candidate FF-n --epic FF-m';
   if (json) {
     io.stdout(`${JSON.stringify({ ok: false, command: 'usage', error: message, usage })}\n`);
   } else {
@@ -329,6 +379,12 @@ function required(value: string | undefined, option: string): string {
     throw new UsageError(`${option} is required.`);
   }
   return value;
+}
+
+function requiredKey(value: string | undefined, option: string): string {
+  const key = required(value, option);
+  if (!/^FF-[1-9]\d*$/.test(key)) throw new UsageError(`${option} requires an FF-n key.`);
+  return key;
 }
 
 function rejectOptions(

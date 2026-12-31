@@ -22,7 +22,7 @@ V1 includes:
   explicit organizer;
 - safe reopening of the latest Closed Sprint;
 - configurable note and retrospective templates;
-- an authoring-only Node CLI for Candidate/Task creation and consistency checks;
+- a Node CLI for Candidate/Task creation, Candidate acceptance, and consistency checks;
 - an optional repository-owned skill for Focus Flow body and Cataloged Tag
   authoring outside the plugin.
 
@@ -92,6 +92,11 @@ Leads with the latest reflection and Story outcomes, with filters for date range
 3. **Accept as Epic** reclassifies and moves the same note into `Epics/`, assigns the last Epic backlog rank, and preserves identity.
 4. **Accept as Story** reviews typed Story fields and requires selecting one Epic, then reclassifies and moves the same note into `Stories/` as `epic_backlog`. In Plan, **+ Month** explicitly shortlists it at the end of Month; **Return to Epic** removes that selection before Sprint commitment.
 5. **Reject** moves the same note into `Distractions/` and optionally records a reason. Reflective analysis remains ordinary body content and may be completed later by the user or future skill.
+
+An explicit user request can delegate **Accept as Epic** or **Accept as Story**
+to the companion skill. Creating an Epic or Story through the skill includes
+capturing and authoring its Candidate before acceptance. Review alone leaves
+the decision open. Rejection and later planning actions stay in the plugin.
 
 ### Story preparation
 

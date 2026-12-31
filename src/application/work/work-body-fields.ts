@@ -1,6 +1,11 @@
 export type WorkBodyHeading = 'Description' | 'Intent' | 'Entry Review' | 'Acceptance Criteria';
 export type WorkBodyFields = Partial<Record<WorkBodyHeading, string>>;
 
+export function promotionBodyFields(fields: WorkBodyFields = {}, target: 'epic' | 'story'): WorkBodyFields {
+  if (target === 'story') return { ...fields };
+  return { ...fields, Intent: fields.Intent || fields.Description || '' };
+}
+
 export function sameBodyFields(left: WorkBodyFields = {}, right: WorkBodyFields = {}): boolean {
   return (['Description', 'Intent', 'Entry Review', 'Acceptance Criteria'] as const).every((heading) => (left[heading] ?? '') === (right[heading] ?? ''));
 }

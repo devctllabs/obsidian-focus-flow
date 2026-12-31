@@ -104,7 +104,7 @@ export class FilesystemWorkCreator implements WorkCreator {
   }
 }
 
-function parseFrontmatter(body: string): unknown {
+export function parseFrontmatter(body: string): unknown {
   const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(body);
   if (match === null) return {};
   try {
@@ -134,7 +134,7 @@ async function listMarkdownFiles(root: string): Promise<string[]> {
   return nested.flat().sort();
 }
 
-function resolveVaultPath(vaultPath: string, vaultRelativePath: string): string {
+export function resolveVaultPath(vaultPath: string, vaultRelativePath: string): string {
   const vault = resolve(vaultPath);
   const path = resolve(vault, normalizeVaultPath(vaultRelativePath));
   if (path !== vault && !path.startsWith(`${vault}${sep}`)) {
@@ -147,7 +147,7 @@ function toVaultPath(vaultPath: string, absolutePath: string): string {
   return relative(resolve(vaultPath), absolutePath).split(sep).join('/');
 }
 
-function normalizeVaultPath(path: string): string {
+export function normalizeVaultPath(path: string): string {
   return path.replaceAll('\\', '/').replace(/^\/+|\/+$/g, '');
 }
 

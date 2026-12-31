@@ -38,9 +38,10 @@ everyday workflows.
 
 ## Agent skill and CLI
 
-The companion `$focus-flow` skill can author Candidate and Task content through
-the deterministic CLI. Lifecycle, status, Sprint, and repair actions stay in
-the Obsidian plugin.
+The companion `$focus-flow` skill can create Candidates and Tasks and accept
+a Candidate as an Epic or Story on request. Asking for a new Epic or Story
+authorizes creating, writing, and accepting its Candidate. Asking for a
+review leaves the decision with you. Other workflow changes stay in Obsidian.
 
 With Node.js 22+, npm, and Git installed:
 
@@ -55,9 +56,20 @@ temporary checkout.
 
 ```sh
 focus-flow create candidate --vault "/path/to/vault" --title "Capture friction"
+focus-flow accept epic --vault "/path/to/vault" --candidate FF-6 --json
+focus-flow accept story --vault "/path/to/vault" --candidate FF-7 --epic FF-6 --json
 focus-flow create task --vault "/path/to/vault" --story FF-7 --title "Verify CLI"
 focus-flow check --vault "/path/to/vault" --json
 ```
+
+Replace the example keys with your own. Each acceptance moves one Inbox
+note and preserves its identity. An Epic joins the end of the Epic Backlog.
+A Story stays under its active Epic until you select it for Month.
+
+The CLI works with Obsidian closed. It leaves links in other notes unchanged.
+Use `previousPath` and `entity.path` to update known path links. Repeating
+the same acceptance returns `alreadyAccepted: true` for a matching result
+and can finish a pending move from Inbox. Run `check` after changes.
 
 The CLI runs locally without network requests and reads the Focus Flow settings
 from the supplied Obsidian vault. The optional agent skill remains source-only
